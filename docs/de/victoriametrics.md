@@ -300,6 +300,39 @@ sendTo('victoriametrics.0', 'features', {}, function (result) {
 });
 ```
 
+### aggregate
+
+Eine Zahl für einen Zeitraum statt einer Liste (der Standardbefehl `history.aggregate` des gemeinsamen Katalogs, gleich in den Adaptern history, sql und influxdb). `fn` ist eines von `min`, `max`, `avg`, `sum`, `count`, `delta`, `first`, `last`, `integral`, `duration`.
+
+```js
+// Wie viele Wh hat der Datenpunkt in den letzten 24 h verbraucht?
+sendTo('victoriametrics.0', 'aggregate', {
+    id: 'javascript.0.power', start: Date.now() - 24 * 3600 * 1000, fn: 'integral',
+}, result => console.log(JSON.stringify(result))); // {value: 1234.5, unit: 'Wh', count: 4310}
+
+// Wie lange war die Heizung heute an (Zustand = 1), in Sekunden?
+sendTo('victoriametrics.0', 'aggregate', {
+    id: 'javascript.0.heating', start: new Date().setHours(0, 0, 0, 0), fn: 'duration', value: 1,
+}, result => console.log(result.value));
+```
+
+`end` ist standardmäßig jetzt. `count` ist die Zahl der gespeicherten Werte im Zeitraum (höchstens 50000, sonst lautet die Antwort `{error, reason: 'TOO_MANY_VALUES'}`). Mit `value` liefert `count`, wie oft der Datenpunkt diesen Wert angenommen hat. `integral` ist Wert × Stunden (W → Wh), `duration` ist in Sekunden, `delta` berücksichtigt Zähler-Resets.
+
+### lastChange
+
+Wann hat sich der Datenpunkt zuletzt geändert (auf `value`)? Antwort: `{ts, val}` oder `{error, reason: 'NOT_FOUND'}`.
+
+```js
+sendTo('victoriametrics.0', 'lastChange', { id: 'javascript.0.window', value: true },
+    result => console.log(new Date(result.ts).toString()));
+```
+
+`before` beschränkt auf Werte vor diesem Zeitpunkt. Durchsucht werden nur die neuesten 10000 gespeicherten Werte; hatte der Datenpunkt den Wert schon länger, enthält die Antwort `limited: true`.
+
+### help
+
+`sendTo('victoriametrics.0', 'help', {}, result => …)` antwortet `{help, commands}`: eine Beschreibung aller Nachrichten für KI-Agenten und Skript-Autoren.
+
 ### storeState
 
 Schreibt einen oder mehrere historische Punkte, z.B. um alte Historie aus einer anderen Quelle

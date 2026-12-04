@@ -308,6 +308,39 @@ sendTo('victoriametrics.0', 'features', {}, function (result) {
 });
 ```
 
+### aggregate
+
+One number for a period instead of a list (the standard command `history.aggregate` of the shared catalog, the same in the history, sql and influxdb adapters). `fn` is one of `min`, `max`, `avg`, `sum`, `count`, `delta`, `first`, `last`, `integral`, `duration`.
+
+```js
+// How many Wh did the power state use in the last 24 h?
+sendTo('victoriametrics.0', 'aggregate', {
+    id: 'javascript.0.power', start: Date.now() - 24 * 3600 * 1000, fn: 'integral',
+}, result => console.log(JSON.stringify(result))); // {value: 1234.5, unit: 'Wh', count: 4310}
+
+// How long was the heating on (state = 1) today, in seconds?
+sendTo('victoriametrics.0', 'aggregate', {
+    id: 'javascript.0.heating', start: new Date().setHours(0, 0, 0, 0), fn: 'duration', value: 1,
+}, result => console.log(result.value));
+```
+
+`end` defaults to now. `count` is the number of stored values in the period (at most 50000, otherwise the answer is `{error, reason: 'TOO_MANY_VALUES'}`). With `value`, `count` returns how often the state became this value. `integral` is value × hours (W → Wh), `duration` is in seconds, `delta` counts resets of a counter.
+
+### lastChange
+
+When did the state last change (to `value`)? Answer: `{ts, val}`, or `{error, reason: 'NOT_FOUND'}`.
+
+```js
+sendTo('victoriametrics.0', 'lastChange', { id: 'javascript.0.window', value: true },
+    result => console.log(new Date(result.ts).toString()));
+```
+
+`before` restricts it to values before this time. Only the newest 10000 stored values are searched; if the state had the value for longer, the answer contains `limited: true`.
+
+### help
+
+`sendTo('victoriametrics.0', 'help', {}, result => …)` answers `{help, commands}`: a description of all messages, written for AI agents and script authors.
+
 ### storeState
 
 Writes one or more historical points, e.g. to import old history from another source
@@ -418,11 +451,18 @@ The current retention is visible in three places (all read-only, read once from 
 | `src/lib/vmClient.ts` | HTTP client for the VictoriaMetrics API |
 | `src/lib/history.ts` | `getHistory`, including PromQL pushdown |
 | `src/lib/dataManagement.ts` | `storeState`, `deleteAll`, `features` |
+| `src/lib/standardHistory.ts` | `aggregate` and `lastChange` (shared verbatim with history, sql, influxdb) |
+| `src/lib/standardValues.ts` | Reads the stored values for them from VictoriaMetrics |
+| `src/lib/help.ts` | The answer of `help` |
 | `src/lib/buffer.ts` | Write buffer and import payload |
 | `src/lib/metricName.ts` | Metric name and label derivation |
 | `src/lib/config.ts` | Constants and timer validation |
 
 ## Changelog
+### **WORK IN PROGRESS**
+* (SeaSpotter) Added the standard commands of the shared catalog: `aggregate` (one number for a period: min, max, avg, sum, count, delta, first, last, integral, duration) and `lastChange`; `getHistory` is marked as `history.getHistory`
+* (SeaSpotter) Added the message `help`: a description of all messages for AI agents, and `common.supportedMessages`
+
 ### 0.7.0 (2026-11-16)
 * (SeaSpotter) Code review and cleanup: removed unused code, merged duplicated logic (value filters in `lib/filters.ts`, HTTP error handling, datapoint lookups, timer validation), shortened and translated code comments; no functional changes except the two items below
 * (SeaSpotter) `getHistory`: supports the `intervalBorders` option of `@iobroker/aggregate`; an aggregate name like `constructor` no longer selects a non-existent PromQL pushdown

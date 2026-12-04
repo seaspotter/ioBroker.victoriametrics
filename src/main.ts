@@ -4,7 +4,10 @@ import { CONFIG, validTimerMs } from './lib/config';
 import { buildImportBody, SeriesBuffer, type BufferedPoint } from './lib/buffer';
 import { handleDeleteAll, handleFeatures, handleStoreState } from './lib/dataManagement';
 import { PointFilter } from './lib/filters';
+import { COMMANDS, HELP } from './lib/help';
 import { handleGetHistory } from './lib/history';
+import { aggregate, lastChange, type StandardAnswer, type ValueSource } from './lib/standardHistory';
+import { createValueSource } from './lib/standardValues';
 import { buildLabels, deriveMetricName } from './lib/metricName';
 import type { CustomSettings } from './lib/types';
 import * as vm from './lib/vmClient';
@@ -392,9 +395,38 @@ export class Victoriametrics extends utils.Adapter {
                 return handleDeleteAll(this, obj);
             case 'features':
                 return handleFeatures(this, obj);
+            case 'help':
+                return this.reply(obj, { help: HELP, commands: COMMANDS });
+            case 'aggregate':
+                return this.answerStandard(obj, aggregate);
+            case 'lastChange':
+                return this.answerStandard(obj, lastChange);
             case 'testConnection':
                 return this.testConnection(obj);
         }
+    }
+
+    /**
+     * @param obj - The received message
+     * @param payload - Response to send back
+     */
+    private reply(obj: ioBroker.Message, payload: object): void {
+        if (obj.callback) {
+            this.sendTo(obj.from, obj.command, payload, obj.callback);
+        }
+    }
+
+    /**
+     * Answers `aggregate` or `lastChange` of the shared catalog of sendTo commands (family history).
+     *
+     * @param obj - The received message
+     * @param command - The command to run
+     */
+    private async answerStandard(
+        obj: ioBroker.Message,
+        command: (message: unknown, source: ValueSource) => Promise<StandardAnswer>,
+    ): Promise<void> {
+        this.reply(obj, await command(obj.message, createValueSource(this)));
     }
 
     /**
