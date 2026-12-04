@@ -467,6 +467,7 @@ The current retention is visible in three places (all read-only, read once from 
 * (SeaSpotter) Added the standard commands of the shared catalog: `aggregate` (one number for a period: min, max, avg, sum, count, delta, first, last, integral, duration) and `lastChange`; `getHistory` is marked as `history.getHistory`
 * (SeaSpotter) Fixed: `getHistory` with a date text as `start` or `end` (e.g. "2026-11-19T08:00") sent `NaN` to VictoriaMetrics; date texts and numeric texts are accepted now, an unparsable one is refused with "is not a valid date"
 * (SeaSpotter) Fixed: values are no longer lost when VictoriaMetrics is unreachable or answers with a server error for longer than 10 write intervals; they stay buffered (at most 200000 points) until writing works again. Only data that VictoriaMetrics refuses (HTTP 4xx) is dropped after 10 attempts
+* (SeaSpotter) Dev dependencies: `@iobroker/dev-server` is started with `npx` instead of being installed (it pulled in 20+ vulnerable packages with no fix); `minimatch` and `glob` of the dev tooling are pinned to patched versions; `npm audit` reports 0 vulnerabilities
 * (SeaSpotter) Added the message `help`: a description of all messages for AI agents, and `common.supportedMessages`
 
 ### 0.7.0 (2026-11-16)

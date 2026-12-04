@@ -46,14 +46,19 @@ tests.integration(path.join(__dirname, '..'), {
 
                     // The harness reports the adapter as started once it is connected, before it has
                     // subscribed to its datapoints, so set the state until the write arrives.
+                    const written = () => imports.join('\n').includes('test_0_temperature');
                     const deadline = Date.now() + 30000;
-                    while (!imports.length && Date.now() < deadline) {
+                    while (!written() && Date.now() < deadline) {
                         await harness.states.setStateAsync('test.0.temperature', { val: 21.456, ack: true });
                         await new Promise(resolve => setTimeout(resolve, 500));
                     }
 
-                    expect(imports, 'no write reached VictoriaMetrics').to.have.length.greaterThan(0);
-                    const series = JSON.parse(imports[0].split('\n')[0]);
+                    expect(written(), 'no write of the temperature reached VictoriaMetrics').to.equal(true);
+                    const series = imports
+                        .join('\n')
+                        .split('\n')
+                        .map(line => JSON.parse(line))
+                        .find(line => line.metric.__name__ === 'test_0_temperature');
                     expect(series.metric).to.deep.equal({ __name__: 'test_0_temperature', unit: '°C' });
                     expect(series.values).to.have.length.greaterThan(0);
                     expect(new Set(series.values)).to.deep.equal(new Set([21.5])); // rounded to 1 decimal
