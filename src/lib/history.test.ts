@@ -85,6 +85,21 @@ describe('getHistory', () => {
         return response as Response;
     }
 
+    it('accepts date texts and numeric texts for start and end', async () => {
+        const response = await ask({
+            id: 'a',
+            options: { start: '2026-11-19T08:00', end: String(Date.parse('2026-11-19T09:00')), aggregate: 'none' },
+        });
+        expect(response.error).to.equal(undefined);
+        expect(requests).to.deep.equal(['/api/v1/export']);
+    });
+
+    it('refuses an unparsable start or end without asking VictoriaMetrics', async () => {
+        expect((await ask({ id: 'a', options: { start: 'abc' } })).error).to.contain('start "abc" is not a valid date');
+        expect((await ask({ id: 'a', options: { end: 'tomorrow-ish' } })).error).to.contain('is not a valid date');
+        expect(requests).to.deep.equal([]);
+    });
+
     it('rejects a missing id', async () => {
         expect((await ask({ options: {} })).error).to.contain('no valid id');
     });
