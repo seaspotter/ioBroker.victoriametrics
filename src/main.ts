@@ -33,6 +33,8 @@ export class Victoriametrics extends utils.Adapter {
     private readonly units = new Map<string, string | undefined>();
     private readonly debounceTimers = new Map<string, ioBroker.Timeout>();
     private readonly errorPoints: Record<string, number> = {};
+    /** The last write failed: further failures are only logged as debug */
+    private writeFailing = false;
     private subscribedAll = false;
     private lastPersistOnFailure = 0;
     private flushTimer: ioBroker.Interval | undefined | null = null;
@@ -276,7 +278,8 @@ export class Victoriametrics extends utils.Adapter {
         this.buffer.add({ pointId: id, metricName, labels, value, ts: state.ts });
         this.log.debug(`Buffered: ${id} -> ${metricName}=${value} (${JSON.stringify(labels)})`);
 
-        if (this.buffer.size() >= this.config.bufferMaxSize) {
+        // while writing fails only the write interval retries: a full buffer must not send a request per value
+        if (!this.writeFailing && this.buffer.size() >= this.config.bufferMaxSize) {
             void this.flush();
         }
     }
@@ -317,29 +320,50 @@ export class Victoriametrics extends utils.Adapter {
             for (const point of points) {
                 this.errorPoints[point.pointId] = 0;
             }
+            if (this.writeFailing) {
+                this.log.info(`VictoriaMetrics accepts values again, ${points.length} point(s) written`);
+            }
+            this.writeFailing = false;
             this.log.debug(`${points.length} point(s) successfully written to VictoriaMetrics`);
         } else {
-            this.log.warn(`Writing ${points.length} point(s) to VictoriaMetrics failed: ${result.error}`);
-            this.retry(points);
+            // log the start of a failure as warning, the retries every interval only as debug
+            this.log[this.writeFailing ? 'debug' : 'warn'](
+                `Writing ${points.length} point(s) to VictoriaMetrics failed: ${result.error}`,
+            );
+            this.writeFailing = true;
+            this.retry(points, vm.isTransientFailure(result.status));
             await this.persistOnFailure();
         }
         await this.setState('info.connection', result.ok, true);
     }
 
     /**
-     * Re-buffers the points of a failed batch. A point that failed MAX_ERROR_COUNT times is dropped,
-     * so the buffer cannot grow without limit while VictoriaMetrics stays unreachable.
+     * Re-buffers the points of a failed batch. While VictoriaMetrics is unreachable or failing (network error, HTTP
+     * 5xx) all values stay buffered until it is back; only the oldest above MAX_BUFFERED_POINTS are dropped. A batch
+     * that VictoriaMetrics refuses (HTTP 4xx) cannot work by waiting: a point that failed MAX_ERROR_COUNT times is
+     * dropped, so one bad value cannot block the buffer.
      *
      * @param points - Points of the failed batch
+     * @param transient - The failure may go away (see `isTransientFailure`)
      */
-    private retry(points: BufferedPoint[]): void {
+    private retry(points: BufferedPoint[], transient: boolean): void {
+        if (transient) {
+            this.buffer.requeue(points);
+            const dropped = this.buffer.dropOldest(CONFIG.MAX_BUFFERED_POINTS);
+            if (dropped) {
+                this.log.warn(
+                    `Buffer limit of ${CONFIG.MAX_BUFFERED_POINTS} points reached: dropped ${dropped} oldest`,
+                );
+            }
+            return;
+        }
         for (const point of points) {
             const failures = (this.errorPoints[point.pointId] || 0) + 1;
             if (failures < CONFIG.MAX_ERROR_COUNT) {
                 this.errorPoints[point.pointId] = failures;
                 this.buffer.add(point);
             } else {
-                this.log.warn(`Discarding point for ${point.pointId} after ${CONFIG.MAX_ERROR_COUNT} failed attempts`);
+                this.log.warn(`Discarding point for ${point.pointId} after ${CONFIG.MAX_ERROR_COUNT} refused attempts`);
                 this.errorPoints[point.pointId] = 0;
             }
         }

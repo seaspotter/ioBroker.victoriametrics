@@ -48,6 +48,22 @@ export class SeriesBuffer {
     }
 
     /**
+     * Drops the oldest points above a limit.
+     *
+     * @param max - Most points to keep
+     * @returns Number of dropped points
+     */
+    dropOldest(max: number): number {
+        const excess = this._points.length - max;
+        if (excess <= 0) {
+            return 0;
+        }
+        this._points.sort((a, b) => a.ts - b.ts);
+        this._points.splice(0, excess);
+        return excess;
+    }
+
+    /**
      * @param formatVersion - Cache format version to store
      * @returns The serializable state
      */

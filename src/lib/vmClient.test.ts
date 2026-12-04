@@ -115,10 +115,23 @@ describe('vmClient (against a mock VictoriaMetrics)', () => {
 
     it('reports HTTP errors and unreachable servers without leaking credentials', async () => {
         const http400 = await vm.deleteSeries({ ...cfg, useAuth: true, username: 'u', password: 'secret' }, 'm');
-        expect(http400).to.deep.equal({ ok: false, error: 'HTTP 400: bad request' });
+        expect(http400).to.deep.equal({ ok: false, error: 'HTTP 400: bad request', status: 400 });
 
         const unreachable = await vm.testHealth({ ...cfg, port: 1, password: 'secret' });
         expect(unreachable.ok).to.equal(false);
+        expect((unreachable as { status?: number }).status).to.equal(undefined);
         expect(JSON.stringify(unreachable)).to.not.contain('secret');
+    });
+});
+
+describe('isTransientFailure', () => {
+    it('waits for outages and server errors, not for refused data', () => {
+        expect(vm.isTransientFailure(undefined)).to.equal(true);
+        for (const status of [500, 502, 503, 408, 429]) {
+            expect(vm.isTransientFailure(status), String(status)).to.equal(true);
+        }
+        for (const status of [400, 401, 404, 413]) {
+            expect(vm.isTransientFailure(status), String(status)).to.equal(false);
+        }
     });
 });

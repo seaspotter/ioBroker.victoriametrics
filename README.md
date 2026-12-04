@@ -199,11 +199,15 @@ A `unit` label is also set automatically if the ioBroker object defines a unit
 Values are first collected in a buffer and written to VictoriaMetrics in a batch, at the
 configured write interval (or once the maximum buffer size is reached).
 
-If a write fails (e.g. VM unreachable), an error counter is increased for every affected
-datapoint:
-- Below a count of `10`, the point is buffered again and retried on the next interval.
-- Once `10` is reached, the point is dropped and the counter reset (prevents unbounded buffer
-  growth while VM stays unreachable).
+If a write fails, the values stay in the buffer and are retried at every write interval:
+- While VictoriaMetrics is unreachable or fails itself (network error, timeout, HTTP 5xx, 408, 429), **all**
+  values are kept until it is back, however long that takes. Only above `200000` buffered points the oldest are
+  dropped (with a warning), so the memory cannot grow without limit. The failure is logged as a warning once, the
+  retries as debug, and an info line says when writing works again.
+- If VictoriaMetrics **refuses** the data (HTTP 4xx), waiting does not help: a point that failed `10` times is
+  dropped, so one bad value cannot block the others.
+- The buffer size setting only triggers an immediate write while writing works; during a failure only the write
+  interval retries.
 
 The buffer is also persisted on clean adapter shutdown, and (throttled to at most once a
 minute) after failed write attempts, so a hard crash (e.g. container restart) doesn't lose
@@ -462,6 +466,7 @@ The current retention is visible in three places (all read-only, read once from 
 ### **WORK IN PROGRESS**
 * (SeaSpotter) Added the standard commands of the shared catalog: `aggregate` (one number for a period: min, max, avg, sum, count, delta, first, last, integral, duration) and `lastChange`; `getHistory` is marked as `history.getHistory`
 * (SeaSpotter) Fixed: `getHistory` with a date text as `start` or `end` (e.g. "2026-11-19T08:00") sent `NaN` to VictoriaMetrics; date texts and numeric texts are accepted now, an unparsable one is refused with "is not a valid date"
+* (SeaSpotter) Fixed: values are no longer lost when VictoriaMetrics is unreachable or answers with a server error for longer than 10 write intervals; they stay buffered (at most 200000 points) until writing works again. Only data that VictoriaMetrics refuses (HTTP 4xx) is dropped after 10 attempts
 * (SeaSpotter) Added the message `help`: a description of all messages for AI agents, and `common.supportedMessages`
 
 ### 0.7.0 (2026-11-16)

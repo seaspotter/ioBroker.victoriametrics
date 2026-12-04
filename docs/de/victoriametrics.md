@@ -190,12 +190,16 @@ Zusätzlich wird automatisch ein Label `unit` gesetzt, sofern das ioBroker-Objek
 Werte werden zunächst in einem Puffer gesammelt und im konfigurierten Schreibintervall (bzw. bei
 Erreichen der maximalen Puffergröße) gesammelt an VictoriaMetrics geschrieben.
 
-Schlägt ein Schreibvorgang fehl (z.B. VM nicht erreichbar), wird für jeden betroffenen
-Datenpunkt ein Fehlerzähler erhöht:
-- Bei einem Zählerstand `< 10` wird der Punkt erneut gepuffert und beim nächsten Intervall erneut
-  versucht.
-- Bei Erreichen von `10` wird der Punkt verworfen und der Zähler zurückgesetzt (verhindert
-  unbegrenztes Anwachsen des Puffers bei dauerhaft nicht erreichbarem VM).
+Schlägt ein Schreibvorgang fehl, bleiben die Werte im Puffer und werden bei jedem Schreibintervall erneut versucht:
+- Solange VictoriaMetrics nicht erreichbar ist oder selbst ausfällt (Netzwerkfehler, Timeout, HTTP 5xx, 408,
+  429), bleiben **alle** Werte erhalten, bis es wieder läuft – egal wie lange das dauert. Erst oberhalb von
+  `200000` gepufferten Punkten werden die ältesten verworfen (mit Warnung), damit der Speicher nicht unbegrenzt
+  wächst. Der Fehler wird einmal als Warnung geloggt, die Wiederholungen als Debug, und eine Info-Zeile meldet,
+  wenn das Schreiben wieder klappt.
+- Lehnt VictoriaMetrics die Daten **ab** (HTTP 4xx), hilft Warten nicht: ein Punkt, der `10`-mal fehlschlug,
+  wird verworfen, damit ein fehlerhafter Wert die anderen nicht blockiert.
+- Die Einstellung „Max. Puffergröße“ löst nur dann sofort einen Schreibvorgang aus, solange das Schreiben
+  funktioniert; bei einer Störung wiederholt nur das Schreibintervall.
 
 Zusätzlich wird der Puffer beim sauberen Beenden des Adapters sowie (gedrosselt auf max. einmal
 pro Minute) nach fehlgeschlagenen Schreibversuchen persistiert, sodass auch ein harter Absturz
