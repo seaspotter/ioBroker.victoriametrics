@@ -463,7 +463,7 @@ The current retention is visible in three places (all read-only, read once from 
 | `src/lib/config.ts` | Constants and timer validation |
 
 ## Changelog
-### **WORK IN PROGRESS**
+### 0.8.0 (2026-12-04)
 * (@GermanBluefox) With the Docker container enabled, the port it publishes is reported to js-controller 8, which warns when a port is used twice
 * (SeaSpotter) Added the standard commands of the shared catalog: `aggregate` (one number for a period: min, max, avg, sum, count, delta, first, last, integral, duration) and `lastChange`; `getHistory` is marked as `history.getHistory`
 * (SeaSpotter) Fixed: `getHistory` with a date text as `start` or `end` (e.g. "2026-11-19T08:00") sent `NaN` to VictoriaMetrics; date texts and numeric texts are accepted now, an unparsable one is refused with "is not a valid date"
@@ -486,10 +486,6 @@ The current retention is visible in three places (all read-only, read once from 
 
 ### 0.5.0 (2026-11-04)
 * (SeaSpotter) Rewrote the adapter in TypeScript (sources in `src/`, compiled to `build/`); no functional changes
-
-### 0.4.5 (2026-10-02)
-* (SeaSpotter) Translated one remaining German error string in `getHistory`'s invalid-id response (`lib/history.js`) that the review's log/sendTo/errors.push sweep had missed - it's returned to the caller via `sendTo`, same category as the `dataManagement.js` fix in 0.4.4
-* (SeaSpotter) Added full i18n names for the `info` channel and the `adminTab` (flagged by the official repo review's object-structure check)
 
 Older changelog entries can be found in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 
