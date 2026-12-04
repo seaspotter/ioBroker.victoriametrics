@@ -143,6 +143,7 @@
     "loglevel": "info",
     "tier": 3,
     "mode": "daemon",
+    "declareUsedResources": true,
     "type": "storage",
     "compact": true,
     "nogit": true,

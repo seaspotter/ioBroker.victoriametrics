@@ -423,6 +423,9 @@ The current retention is visible in three places (all read-only, read once from 
 | `src/lib/config.ts` | Constants and timer validation |
 
 ## Changelog
+### **WORK IN PROGRESS**
+* (@GermanBluefox) With the Docker container enabled, the port it publishes is reported to js-controller 8, which warns when a port is used twice
+
 ### 0.7.0 (2026-11-16)
 * (SeaSpotter) Code review and cleanup: removed unused code, merged duplicated logic (value filters in `lib/filters.ts`, HTTP error handling, datapoint lookups, timer validation), shortened and translated code comments; no functional changes except the two items below
 * (SeaSpotter) `getHistory`: supports the `intervalBorders` option of `@iobroker/aggregate`; an aggregate name like `constructor` no longer selects a non-existent PromQL pushdown

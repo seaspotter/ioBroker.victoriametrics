@@ -7,6 +7,7 @@ import { PointFilter } from './lib/filters';
 import { handleGetHistory } from './lib/history';
 import { buildLabels, deriveMetricName } from './lib/metricName';
 import type { CustomSettings } from './lib/types';
+import { registerUsedResource } from './lib/usedResources';
 import * as vm from './lib/vmClient';
 
 /**
@@ -99,6 +100,15 @@ export class Victoriametrics extends utils.Adapter {
     private async onReady(): Promise<void> {
         if (await this.syncVmuiLinkSettings()) {
             return; // the instance restarts because its config changed
+        }
+
+        const docker = this.config.dockerVictoria;
+        if (docker?.enabled) {
+            // the container publishes its port on this host (docker-compose.yaml, default bind 127.0.0.1)
+            void registerUsedResource(this, 'tcpPort', {
+                port: Number(docker.port) || 8428,
+                bind: docker.bind || '127.0.0.1',
+            });
         }
 
         const connection = this.connection;
