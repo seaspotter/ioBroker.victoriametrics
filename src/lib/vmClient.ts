@@ -19,7 +19,10 @@ export interface VmPoint {
 }
 
 /** Result of a request: `ok` plus the data, or the sanitized error. */
-export type VmResult<T extends object = object> = ({ ok: true } & T) | { ok: false; error: string };
+export type VmResult<T extends object = object> =
+    | ({ ok: true } & T)
+    /** `status` is the HTTP status; missing if there was no response (unreachable, timeout) */
+    | { ok: false; error: string; status?: number };
 
 /**
  * Reduces an axios error to a short message; never includes the authorization header or password.
@@ -61,8 +64,19 @@ async function run<T extends object>(request: () => Promise<T>): Promise<VmResul
     try {
         return { ok: true, ...(await request()) };
     } catch (err) {
-        return { ok: false, error: sanitizeError(err as AxiosError) };
+        return { ok: false, error: sanitizeError(err as AxiosError), status: (err as AxiosError).response?.status };
     }
+}
+
+/**
+ * Tells a failure that may go away (VictoriaMetrics unreachable, restarting, overloaded, timeout) from one where it
+ * refused the data itself (a 4xx, which repeating does not change).
+ *
+ * @param status - HTTP status of the failed request; undefined if there was no response
+ * @returns true if writing the same data again later can work
+ */
+export function isTransientFailure(status: number | undefined): boolean {
+    return status === undefined || status >= 500 || status === 408 || status === 429;
 }
 
 /**

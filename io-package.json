@@ -157,6 +157,11 @@
     "connectionType": "local",
     "dataSource": "push",
     "messagebox": true,
+    "supportedMessages": {
+      "help": true,
+      "custom": true,
+      "getHistory": true
+    },
     "getHistory": true,
     "adminUI": {
       "config": "json",

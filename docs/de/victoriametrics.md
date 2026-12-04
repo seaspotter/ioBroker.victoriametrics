@@ -190,12 +190,16 @@ Zusätzlich wird automatisch ein Label `unit` gesetzt, sofern das ioBroker-Objek
 Werte werden zunächst in einem Puffer gesammelt und im konfigurierten Schreibintervall (bzw. bei
 Erreichen der maximalen Puffergröße) gesammelt an VictoriaMetrics geschrieben.
 
-Schlägt ein Schreibvorgang fehl (z.B. VM nicht erreichbar), wird für jeden betroffenen
-Datenpunkt ein Fehlerzähler erhöht:
-- Bei einem Zählerstand `< 10` wird der Punkt erneut gepuffert und beim nächsten Intervall erneut
-  versucht.
-- Bei Erreichen von `10` wird der Punkt verworfen und der Zähler zurückgesetzt (verhindert
-  unbegrenztes Anwachsen des Puffers bei dauerhaft nicht erreichbarem VM).
+Schlägt ein Schreibvorgang fehl, bleiben die Werte im Puffer und werden bei jedem Schreibintervall erneut versucht:
+- Solange VictoriaMetrics nicht erreichbar ist oder selbst ausfällt (Netzwerkfehler, Timeout, HTTP 5xx, 408,
+  429), bleiben **alle** Werte erhalten, bis es wieder läuft – egal wie lange das dauert. Erst oberhalb von
+  `200000` gepufferten Punkten werden die ältesten verworfen (mit Warnung), damit der Speicher nicht unbegrenzt
+  wächst. Der Fehler wird einmal als Warnung geloggt, die Wiederholungen als Debug, und eine Info-Zeile meldet,
+  wenn das Schreiben wieder klappt.
+- Lehnt VictoriaMetrics die Daten **ab** (HTTP 4xx), hilft Warten nicht: ein Punkt, der `10`-mal fehlschlug,
+  wird verworfen, damit ein fehlerhafter Wert die anderen nicht blockiert.
+- Die Einstellung „Max. Puffergröße“ löst nur dann sofort einen Schreibvorgang aus, solange das Schreiben
+  funktioniert; bei einer Störung wiederholt nur das Schreibintervall.
 
 Zusätzlich wird der Puffer beim sauberen Beenden des Adapters sowie (gedrosselt auf max. einmal
 pro Minute) nach fehlgeschlagenen Schreibversuchen persistiert, sodass auch ein harter Absturz
@@ -299,6 +303,39 @@ sendTo('victoriametrics.0', 'features', {}, function (result) {
     console.log(JSON.stringify(result.supportedFeatures)); // ['storeState', 'deleteAll']
 });
 ```
+
+### aggregate
+
+Eine Zahl für einen Zeitraum statt einer Liste (der Standardbefehl `history.aggregate` des gemeinsamen Katalogs, gleich in den Adaptern history, sql und influxdb). `fn` ist eines von `min`, `max`, `avg`, `sum`, `count`, `delta`, `first`, `last`, `integral`, `duration`.
+
+```js
+// Wie viele Wh hat der Datenpunkt in den letzten 24 h verbraucht?
+sendTo('victoriametrics.0', 'aggregate', {
+    id: 'javascript.0.power', start: Date.now() - 24 * 3600 * 1000, fn: 'integral',
+}, result => console.log(JSON.stringify(result))); // {value: 1234.5, unit: 'Wh', count: 4310}
+
+// Wie lange war die Heizung heute an (Zustand = 1), in Sekunden?
+sendTo('victoriametrics.0', 'aggregate', {
+    id: 'javascript.0.heating', start: new Date().setHours(0, 0, 0, 0), fn: 'duration', value: 1,
+}, result => console.log(result.value));
+```
+
+`end` ist standardmäßig jetzt. `count` ist die Zahl der gespeicherten Werte im Zeitraum (höchstens 50000, sonst lautet die Antwort `{error, reason: 'TOO_MANY_VALUES'}`). Mit `value` liefert `count`, wie oft der Datenpunkt diesen Wert angenommen hat. `integral` ist Wert × Stunden (W → Wh), `duration` ist in Sekunden, `delta` berücksichtigt Zähler-Resets.
+
+### lastChange
+
+Wann hat sich der Datenpunkt zuletzt geändert (auf `value`)? Antwort: `{ts, val}` oder `{error, reason: 'NOT_FOUND'}`.
+
+```js
+sendTo('victoriametrics.0', 'lastChange', { id: 'javascript.0.window', value: true },
+    result => console.log(new Date(result.ts).toString()));
+```
+
+`before` beschränkt auf Werte vor diesem Zeitpunkt. Durchsucht werden nur die neuesten 10000 gespeicherten Werte; hatte der Datenpunkt den Wert schon länger, enthält die Antwort `limited: true`.
+
+### help
+
+`sendTo('victoriametrics.0', 'help', {}, result => …)` antwortet `{help, commands}`: eine Beschreibung aller Nachrichten für KI-Agenten und Skript-Autoren.
 
 ### storeState
 

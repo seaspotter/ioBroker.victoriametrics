@@ -5,6 +5,23 @@ import * as vm from './vmClient';
 import type { Victoriametrics } from '../main';
 
 /**
+ * @param value - A number, a numeric text ("1700000000000") or a date text (a text without a zone is local time)
+ * @returns Milliseconds since 1970, or undefined if it is none of these
+ */
+function toTimestamp(value: unknown): number | undefined {
+    const ms =
+        typeof value === 'number'
+            ? value
+            : typeof value === 'string' && /^\d+$/.test(value.trim())
+              ? Number(value)
+              : // a date without a time is read as UTC by Date, but means the local midnight
+                new Date(
+                    /^\d{4}-\d{2}-\d{2}$/.test(String(value).trim()) ? `${String(value).trim()}T00:00` : String(value),
+                ).getTime();
+    return Number.isFinite(ms) ? ms : undefined;
+}
+
+/**
  * Answers a `getHistory` message. Reads raw points from VictoriaMetrics, or has it aggregate with
  * PromQL where possible, and passes them to `@iobroker/aggregate` for aggregation, gap handling and
  * the response format (the same library the history, sql and influxdb adapters use).
@@ -17,6 +34,23 @@ export async function handleGetHistory(adapter: Victoriametrics, obj: ioBroker.M
     const id = obj.message?.id;
     const options: GetHistoryOptions = obj.message?.options || {};
 
+    for (const key of ['start', 'end'] as const) {
+        if (options[key]) {
+            const ms = toTimestamp(options[key]);
+            if (ms === undefined) {
+                sendResponse(
+                    adapter,
+                    obj,
+                    id,
+                    options,
+                    `getHistory: ${key} "${options[key]}" is not a valid date`,
+                    startTime,
+                );
+                return;
+            }
+            options[key] = ms;
+        }
+    }
     options.end ||= Date.now();
     options.start ||= options.end - CONFIG.HISTORY_DEFAULT_RANGE_MS;
     if (!options.step) {

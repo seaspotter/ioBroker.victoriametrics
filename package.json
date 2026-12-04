@@ -36,7 +36,6 @@
     "@alcalzone/release-script-plugin-license": "^5.2.2",
     "@alcalzone/release-script-plugin-manual-review": "^5.2.0",
     "@iobroker/adapter-dev": "^1.5.0",
-    "@iobroker/dev-server": "^0.8.0",
     "@iobroker/eslint-config": "^2.3.4",
     "@iobroker/testing": "^6.3.4",
     "@tsconfig/node22": "^22.0.7",
@@ -66,11 +65,15 @@
     "check": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint -c eslint.config.mjs .",
     "translate": "translate-adapter",
-    "dev-server": "dev-server",
+    "dev-server": "npx @iobroker/dev-server",
     "release": "release-script"
   },
   "bugs": {
     "url": "https://github.com/seaspotter/ioBroker.victoriametrics/issues"
   },
-  "readmeFilename": "README.md"
+  "readmeFilename": "README.md",
+  "overrides": {
+    "minimatch": "^11.0.10",
+    "glob": "^14.0.7"
+  }
 }

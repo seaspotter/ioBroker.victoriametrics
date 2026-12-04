@@ -36,6 +36,16 @@ describe('SeriesBuffer', () => {
     });
 });
 
+describe('SeriesBuffer.dropOldest', () => {
+    it('keeps the newest points up to the limit', () => {
+        const buffer = new SeriesBuffer();
+        [point('a', 1, 30), point('a', 2, 10), point('a', 3, 20), point('a', 4, 40)].forEach(p => buffer.add(p));
+        expect(buffer.dropOldest(10)).to.equal(0);
+        expect(buffer.dropOldest(2)).to.equal(2);
+        expect(buffer.drainAll().map(p => p.ts)).to.deep.equal([30, 40]);
+    });
+});
+
 describe('buildImportBody', () => {
     it('groups points by metric and labels, one JSON line per group', () => {
         const body = buildImportBody([

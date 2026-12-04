@@ -21,8 +21,10 @@ export const CONFIG = {
         count: 'count_over_time',
     },
 
-    // Points of a failed batch are re-buffered until a point failed this many times
+    // A batch that VictoriaMetrics refuses (HTTP 4xx) is retried until a point failed this many times
     MAX_ERROR_COUNT: 10,
+    // While VictoriaMetrics is unreachable the values stay in the buffer; above this many the oldest are dropped
+    MAX_BUFFERED_POINTS: 200_000,
 
     DEFAULT_WRITE_INTERVAL_S: 10,
     DEFAULT_REQUEST_TIMEOUT_MS: 5000,

@@ -13,6 +13,8 @@ export default [
             'test/**/*.js',
             '*.config.mjs',
             'build',
+            // shared verbatim with the history, sql, influxdb and recorder adapters
+            'src/lib/standardHistory.ts',
             'dist',
             'admin/words.js',
             'admin/admin.d.ts',
