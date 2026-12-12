@@ -463,7 +463,7 @@ The current retention is visible in three places (all read-only, read once from 
 | `src/lib/config.ts` | Constants and timer validation |
 
 ## Changelog
-### **WORK IN PROGRESS**
+### 0.9.0 (2026-12-12)
 * (SeaSpotter) Raised the minimum Node.js version to 24 (tested with 24 and 26)
 * (SeaSpotter) Updated dependencies: `@iobroker/plugin-docker` 1.5, `axios` 1.22, `@iobroker/types` 8, `@types/node` 24
 
@@ -487,9 +487,6 @@ The current retention is visible in three places (all read-only, read once from 
 ### 0.6.0 (2026-11-05)
 * (SeaSpotter) New: optional self-hosted VictoriaMetrics in Docker, managed by the adapter like in the InfluxDB and SQL adapters (retention period configurable, default `100y`); Admin >= 7.7.2 required (feature request #26)
 * (SeaSpotter) Set `common.nogit` in `io-package.json`: the compiled `build/` directory is not committed, so the adapter is installable from npm only (flagged by the repository checker, E5019)
-
-### 0.5.0 (2026-11-04)
-* (SeaSpotter) Rewrote the adapter in TypeScript (sources in `src/`, compiled to `build/`); no functional changes
 
 Older changelog entries can be found in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 
