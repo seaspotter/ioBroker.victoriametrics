@@ -16,7 +16,7 @@ Die Dokumentation in englischer Sprache steht in der [README](../../README.md).
 
 - Eine laufende VictoriaMetrics-Instanz (Single-Node), erreichbar per HTTP(S) – siehe
   [Installation von VictoriaMetrics](#installation-von-victoriametrics) unten
-- ioBroker js-controller >= 6.0.11, Admin >= 7.7.2, Node.js >= 22.19.0
+- ioBroker js-controller >= 6.0.11, Admin >= 7.7.2, Node.js >= 24
 
 ## Installation von VictoriaMetrics
 

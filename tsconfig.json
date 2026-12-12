@@ -1,7 +1,7 @@
 {
     // Root tsconfig: type checking for editors/lint/tests (also emits the compiled tests to build/)
-    // https://github.com/tsconfig/bases#node-22-tsconfigjson
-    "extends": "@tsconfig/node22/tsconfig.json",
+    // https://github.com/tsconfig/bases#node-24-tsconfigjson
+    "extends": "@tsconfig/node24/tsconfig.json",
     "compilerOptions": {
         "outDir": "./build/",
         "rootDir": "./src/",
