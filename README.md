@@ -438,7 +438,7 @@ The current retention is visible in three places (all read-only, read once from 
 
 | Script | Description |
 |--------|--------------|
-| `npm run build` | Compiles the TypeScript sources in `src/` to `build/` (required before starting the adapter) |
+| `npm run build` | Compiles the TypeScript sources in `src/` to `build/` with the native TypeScript 7 compiler (required before starting the adapter) |
 | `npm run lint` | ESLint |
 | `npm run check` | Type check (`tsc --noEmit`) |
 | `npm test` | Unit tests (`npm run test:js`) and package checks (`npm run test:package`) |
@@ -463,6 +463,9 @@ The current retention is visible in three places (all read-only, read once from 
 | `src/lib/config.ts` | Constants and timer validation |
 
 ## Changelog
+### 0.9.1 (2026-12-12)
+* (SeaSpotter) Build and type check use TypeScript 7 (`@typescript/native`); lint and the test tools keep using TypeScript 6 (`typescript` is an alias of `@typescript/typescript6`), because TypeScript 7 has no JavaScript API yet, which typescript-eslint needs
+
 ### 0.9.0 (2026-12-12)
 * (SeaSpotter) Raised the minimum Node.js version to 24 (tested with 24 and 26)
 * (SeaSpotter) Updated dependencies: `@iobroker/plugin-docker` 1.5, `axios` 1.22, `@iobroker/types` 8, `@types/node` 24
@@ -483,10 +486,6 @@ The current retention is visible in three places (all read-only, read once from 
 
 ### 0.6.1 (2026-11-08)
 * (SeaSpotter) Raised the minimum Node.js version to 22.19.0, as required by `@iobroker/plugin-docker` (flagged by the repository checker, W0069)
-
-### 0.6.0 (2026-11-05)
-* (SeaSpotter) New: optional self-hosted VictoriaMetrics in Docker, managed by the adapter like in the InfluxDB and SQL adapters (retention period configurable, default `100y`); Admin >= 7.7.2 required (feature request #26)
-* (SeaSpotter) Set `common.nogit` in `io-package.json`: the compiled `build/` directory is not committed, so the adapter is installable from npm only (flagged by the repository checker, E5019)
 
 Older changelog entries can be found in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 

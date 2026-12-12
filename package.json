@@ -1,6 +1,6 @@
 {
   "name": "iobroker.victoriametrics",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "description": "Writes ioBroker datapoint history natively to VictoriaMetrics",
   "author": {
     "name": "SeaSpotter",
@@ -41,7 +41,8 @@
     "@tsconfig/node24": "^24.0.6",
     "@types/iobroker": "npm:@iobroker/types@^8.0.0",
     "@types/node": "^24.19.5",
-    "typescript": "~6.0"
+    "@typescript/native": "npm:typescript@^7.0.2",
+    "typescript": "npm:@typescript/typescript6@^6.0.2"
   },
   "main": "build/main.js",
   "files": [
