@@ -464,7 +464,8 @@ The current retention is visible in three places (all read-only, read once from 
 
 ## Changelog
 ### **WORK IN PROGRESS**
-* (SeaSpotter) Raised the minimum Node.js version to 24 (tested with 24 and 26); updated dependencies, `@iobroker/types` 8
+* (SeaSpotter) Raised the minimum Node.js version to 24 (tested with 24 and 26)
+* (SeaSpotter) Updated dependencies: `@iobroker/plugin-docker` 1.5, `axios` 1.22, `@iobroker/types` 8, `@types/node` 24
 
 ### 0.8.0 (2026-12-04)
 * (@GermanBluefox) With the Docker container enabled, the port it publishes is reported to js-controller 8, which warns when a port is used twice
