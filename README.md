@@ -28,7 +28,7 @@ Documentation in other languages: [Deutsch](docs/de/victoriametrics.md)
 
 - A running VictoriaMetrics instance (single-node), reachable via HTTP(S) – see
   [Installing VictoriaMetrics](#installing-victoriametrics) below
-- ioBroker js-controller >= 6.0.11, Admin >= 7.7.2, Node.js >= 22.19.0
+- ioBroker js-controller >= 6.0.11, Admin >= 7.7.2, Node.js >= 24
 
 ## Installing VictoriaMetrics
 
@@ -463,6 +463,9 @@ The current retention is visible in three places (all read-only, read once from 
 | `src/lib/config.ts` | Constants and timer validation |
 
 ## Changelog
+### **WORK IN PROGRESS**
+* (SeaSpotter) Raised the minimum Node.js version to 24 (tested with 24 and 26); updated dependencies, `@iobroker/types` 8
+
 ### 0.8.0 (2026-12-04)
 * (@GermanBluefox) With the Docker container enabled, the port it publishes is reported to js-controller 8, which warns when a port is used twice
 * (SeaSpotter) Added the standard commands of the shared catalog: `aggregate` (one number for a period: min, max, avg, sum, count, delta, first, last, integral, duration) and `lastChange`; `getHistory` is marked as `history.getHistory`
