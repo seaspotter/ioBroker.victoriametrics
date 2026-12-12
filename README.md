@@ -438,7 +438,7 @@ The current retention is visible in three places (all read-only, read once from 
 
 | Script | Description |
 |--------|--------------|
-| `npm run build` | Compiles the TypeScript sources in `src/` to `build/` (required before starting the adapter) |
+| `npm run build` | Compiles the TypeScript sources in `src/` to `build/` with the native TypeScript 7 compiler (required before starting the adapter) |
 | `npm run lint` | ESLint |
 | `npm run check` | Type check (`tsc --noEmit`) |
 | `npm test` | Unit tests (`npm run test:js`) and package checks (`npm run test:package`) |
@@ -463,6 +463,9 @@ The current retention is visible in three places (all read-only, read once from 
 | `src/lib/config.ts` | Constants and timer validation |
 
 ## Changelog
+### **WORK IN PROGRESS**
+* (SeaSpotter) Build and type check use TypeScript 7 (`@typescript/native`); lint and the test tools keep using TypeScript 6 (`typescript` is an alias of `@typescript/typescript6`), because TypeScript 7 has no JavaScript API yet, which typescript-eslint needs
+
 ### 0.9.0 (2026-12-12)
 * (SeaSpotter) Raised the minimum Node.js version to 24 (tested with 24 and 26)
 * (SeaSpotter) Updated dependencies: `@iobroker/plugin-docker` 1.5, `axios` 1.22, `@iobroker/types` 8, `@types/node` 24
