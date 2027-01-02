@@ -492,7 +492,7 @@ Older changelog entries can be found in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 ## License
 MIT License
 
-Copyright (c) 2026 SeaSpotter <seatowage@gmail.com>
+Copyright (c) 2026-2027 SeaSpotter <seatowage@gmail.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
